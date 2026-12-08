@@ -62,6 +62,27 @@ Future Enhancements
 - Integration with cloud security monitoring
 - Improved detection of minority attack classes
 
-Author
+Installation and Execution
 
+1. Clone the Repository
+git clone https://github.com/AnanyaPrasanna14/AI-Intrusion-Detection-System.git
+
+2. Open Anaconda Prompt
+Navigate to the project directory:
+cd AI-Intrusion-Detection-System
+
+3. Activate the Conda Environment
+conda activate int
+
+4. Install Required Dependencies
+pip install -r requirements.txt
+
+5. Run the Application
+python app.py
+
+6. Access the Application
+Open the local URL displayed in Anaconda Prompt in your web browser.
+
+
+Author
 Ananya Prasanna
