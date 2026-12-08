@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Attack Detection & Prevention</title>
+  <link rel="shortcut icon" href="./static/images/favicon.png" />
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.min.js"></script>
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" />
+  <style>
+    body { padding-bottom: 4rem; }
+    .card { border: 1px solid #0068d0; border-radius: 1em; }
+    .badge-case { font-size: 0.95rem; }
+    .sticky-footer { position: fixed; left: 0; right: 0; bottom: 0; background: #f8f9fa; border-top: 1px solid #e5e5e5; }
+    .prevention-hit { box-shadow: 0 0 0 0.25rem rgba(40, 167, 69, 0.25); }
+    .progress { height: 1.25rem; }
+    .section-title { font-weight: 700; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-sm navbar-light fixed-top" style="background-color:darkgray;">
+    <ul class="navbar-nav mr-auto">
+      <li>
+        <a class="navbar-brand" href="/"><img src="./static/images/logo.png" alt="Logo" style="height:40px;" /></a>
+      </li>
+    </ul>
+    <ul class="navbar-nav mr-right">
+      <li class="nav-item dropdown"><a class="nav-link" href="/">Stimulate Attack</a></li>
+      <li class="nav-item"><a class="nav-link" href="/analysis">Analysis</a></li>
+      <li class="nav-item"><a class="nav-link" href="/features">Feature Descriptions</a></li>
+      <form class="form-inline ml-2">
+        <input class="form-control mr-sm-2" type="text" placeholder="Search" id="Search" />
+      </form>
+      <button class="btn btn-primary" onclick="find_text()">Search</button>
+    </ul>
+  </nav>
+
+  <div class="container mt-5 pt-4">
+    <div class="text-center mt-4">
+      <h2 class="section-title">Results</h2>
+      <h5>Expected outcome: <span id="exp">—</span></h5>
+      <div id="overallVerdict" class="mt-2"></div>
+    </div>
+
+    <!-- SVM Card -->
+    <div class="card mt-4">
+      <div class="card-body">
+        <h4>Linear SVM Model's Prediction: <span id="resultsvm">Not Defined</span></h4>
+        <div id="svm-bars">
+          <p class="mb-1">Normal Traffic</p>
+          <div class="progress mb-3"><div class="progress-bar progress-bar-striped bg-warning" id="lsvm_frst_normal" role="progressbar" style="width: 75%">75%</div></div>
+          <p class="mb-1">DoS Attack</p>
+          <div class="progress mb-3"><div class="progress-bar progress-bar-striped bg-warning" id="lsvm_frst_dos" role="progressbar" style="width: 75%">75%</div></div>
+          <p class="mb-1">Remote to Local (R2L) Attack</p>
+          <div class="progress mb-3"><div class="progress-bar progress-bar-striped bg-warning" id="lsvm_frst_r2l" role="progressbar" style="width: 75%">75%</div></div>
+          <p class="mb-1">User to Root (U2R) Attack</p>
+          <div class="progress mb-3"><div class="progress-bar progress-bar-striped bg-warning" id="lsvm_frst_u2r" role="progressbar" style="width: 75%">75%</div></div>
+          <p class="mb-1">Probe Attack</p>
+          <div class="progress"><div class="progress-bar progress-bar-striped bg-warning" id="lsvm_frst_probe" role="progressbar" style="width: 75%">75%</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RF Card -->
+    <div class="card mt-4">
+      <div class="card-body">
+        <h4>Random Forest Model's Prediction: <span id="resultrf">Not Defined</span></h4>
+        <div id="rf-bars">
+          <p class="mb-1">Normal Traffic</p>
+          <div class="progress mb-3"><div class="progress-bar progress-bar-striped bg-warning" id="rnd_frst_normal" role="progressbar" style="width: 75%">75%</div></div>
+          <p class="mb-1">DoS Attack</p>
+          <div class="progress mb-3"><div class="progress-bar progress-bar-striped bg-warning" id="rnd_frst_dos" role="progressbar" style="width: 75%">75%</div></div>
+          <p class="mb-1">Remote to Local (R2L) Attack</p>
+          <div class="progress mb-3"><div class="progress-bar progress-bar-striped bg-warning" id="rnd_frst_r2l" role="progressbar" style="width: 75%">75%</div></div>
+          <p class="mb-1">User to Root (U2R) Attack</p>
+          <div class="progress mb-3"><div class="progress-bar progress-bar-striped bg-warning" id="rnd_frst_u2r" role="progressbar" style="width: 75%">75%</div></div>
+          <p class="mb-1">Probe Attack</p>
+          <div class="progress"><div class="progress-bar progress-bar-striped bg-warning" id="rnd_frst_probe" role="progressbar" style="width: 75%">75%</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unified Detection & Prevention -->
+    <div id="detectPrevent" class="card mt-4">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+          <h4 class="mb-2">Attack Detection & Prevention</h4>
+          <div id="consensusBadges" class="mb-2"></div>
+        </div>
+        <p class="text-muted mb-3">This section combines both models to highlight the most likely class and immediate response actions.</p>
+
+        <div class="row">
+          <div class="col-lg-6 mb-3">
+            <div class="card h-100" id="summaryCard">
+              <div class="card-body">
+                <h5 class="card-title">Summary</h5>
+                <ul class="list-unstyled mb-0" id="summaryList"></ul>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6 mb-3">
+            <div class="card h-100 prevention-hit" id="actionsCard">
+              <div class="card-body">
+                <h5 class="card-title">Immediate Actions</h5>
+                <ol id="immediateActions" class="mb-0"></ol>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3" id="accordion">
+          <h6 class="mb-2">Prevention Playbooks</h6>
+          <div id="playbooks"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="sticky-footer py-2">
+    <div class="container d-flex justify-content-between align-items-center">
+      <small class="text-muted">Models: Linear SVM & Random Forest</small>
+      <div>
+        <span class="badge badge-pill badge-secondary mr-1" id="svmTop"></span>
+        <span class="badge badge-pill badge-secondary" id="rfTop"></span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="text/javascript">
+    function find_text() {
+      var text = document.getElementById("Search").value;
+      console.log(text);
+      if (typeof find === 'function') { find(text); }
+    }
+
+    // ----- Inputs from backend (keep your original Jinja variables) -----
+    var js = JSON.parse('{{ dict | tojson | safe}}');      // RF
+    var jsvm = JSON.parse('{{ dictsvm | tojson | safe}}'); // SVM
+
+    // ----- Utility helpers -----
+    var ATTACKS = ["normal", "dos", "r2l", "u2r", "probe"];
+
+    function topClassFrom(obj) {
+      var best = { key: "normal", val: -1 };
+      ATTACKS.forEach(function (k) {
+        var v = Number(obj[k] || 0);
+        if (v > best.val) best = { key: k, val: v };
+      });
+      return best;
+    }
+
+    function titleize(k) {
+      switch (k) {
+        case "normal": return "Normal Traffic";
+        case "dos": return "DoS Attack";
+        case "r2l": return "Remote-to-Local (R2L)";
+        case "u2r": return "User-to-Root (U2R)";
+        case "probe": return "Probe";
+        default: return k;
+      }
+    }
+
+    function badgeFor(k) {
+      var cls = (k === 'normal') ? 'badge-success' : 'badge-danger';
+      return '<span class="badge badge-case ' + cls + '">' + titleize(k) + '</span>';
+    }
+
+    // ----- Fill expectation -----
+    document.getElementById("exp").textContent = jsvm["expected"] || js["expected"] || "—";
+
+    // ----- Populate RF progress bars and verdict -----
+    ATTACKS.forEach(function (k) {
+      if (document.getElementById("rnd_frst_" + k)) {
+        document.getElementById("rnd_frst_" + k).textContent = (js[k] || 0) + "%";
+        document.getElementById("rnd_frst_" + k).style.width = (js[k] || 0) + "%";
+      }
+    });
+
+    var rfPred = js["predictions"] || topClassFrom(js).key;
+    if (rfPred === "normal") {
+      document.getElementById("rnd_frst_" + rfPred).classList.replace('bg-warning','bg-success');
+      document.getElementById("resultrf").textContent = "Normal Traffic";
+    } else {
+      document.getElementById("rnd_frst_" + rfPred).classList.replace('bg-warning','bg-danger');
+      document.getElementById("resultrf").textContent = "Attack detected";
+    }
+
+    // ----- Populate SVM progress bars and verdict -----
+    ATTACKS.forEach(function (k) {
+      if (document.getElementById("lsvm_frst_" + k)) {
+        document.getElementById("lsvm_frst_" + k).textContent = (jsvm[k] || 0) + "%";
+        document.getElementById("lsvm_frst_" + k).style.width = (jsvm[k] || 0) + "%";
+      }
+    });
+
+    var svmPred = jsvm["predictionssvm"] || topClassFrom(jsvm).key;
+    if (svmPred === "normal") {
+      document.getElementById("lsvm_frst_" + svmPred).classList.replace('bg-warning','bg-success');
+      document.getElementById("resultsvm").textContent = "Normal Traffic";
+    } else {
+      document.getElementById("lsvm_frst_" + svmPred).classList.replace('bg-warning','bg-danger');
+      document.getElementById("resultsvm").textContent = "Attack detected";
+    }
+
+    // ----- Unified verdict -----
+    var rfTop = topClassFrom(js);
+    var svmTop = topClassFrom(jsvm);
+
+    var overallAttack = (rfTop.key !== 'normal' || svmTop.key !== 'normal');
+    var consensusType = (rfTop.key === svmTop.key) ? rfTop.key : (rfTop.key !== 'normal' ? rfTop.key : svmTop.key);
+
+    var overallVerdict = document.getElementById('overallVerdict');
+    if (overallAttack) {
+      overallVerdict.innerHTML = '<span class="badge badge-danger mr-2">ATTACK DETECTED</span>' + badgeFor(consensusType);
+    } else {
+      overallVerdict.innerHTML = '<span class="badge badge-success">NO ATTACK</span>';
+    }
+
+    document.getElementById('svmTop').textContent = 'SVM: ' + titleize(svmTop.key) + ' (' + svmTop.val + '%)';
+    document.getElementById('rfTop').textContent = 'RF: ' + titleize(rfTop.key) + ' (' + rfTop.val + '%)';
+
+    // ----- Prevention Playbooks -----
+    var PLAYBOOKS = {
+      normal: [
+        'Maintain baseline monitoring; keep IDS/IPS signatures up-to-date.',
+        'Rotate credentials regularly and enforce MFA for all admins.',
+        'Patch OS, middleware, and edge devices as per schedule.'
+      ],
+      dos: [
+        'Rate-limit and enable SYN cookies / connection limiting on edge.',
+        'Activate upstream DDoS scrubbing (CDN/WAF) and geo-block obvious sources.',
+        'Scale horizontally or shift traffic via Anycast to absorb bursts.',
+        'Alert on sudden traffic spikes and monitor backend saturation.'
+      ],
+      r2l: [
+        'Audit exposed services; close unused ports and enforce least privilege.',
+        'Harden authentication (MFA, lockout policies) and monitor failed logins.',
+        'Inspect logs for suspicious file transfers and privilege escalation attempts.'
+      ],
+      u2r: [
+        'Immediately rotate privileged credentials and check sudoers anomalies.',
+        'Isolate suspected hosts; run EDR scans and integrity checks.',
+        'Review kernel/module tampering and restore from trusted images if needed.'
+      ],
+      probe: [
+        'Tighten WAF/IDS rules; block repetitive scanners and known bad ASNs.',
+        'Reduce banner leakage; disable directory listing and verbose errors.',
+        'Increase logging on targeted endpoints and set honeypot traps.'
+      ]
+    };
+
+    function renderPlaybooks(activeKey) {
+      var container = document.getElementById('playbooks');
+      container.innerHTML = '';
+      ATTACKS.forEach(function (k, idx) {
+        var id = 'pb_' + k;
+        var isActive = (k === activeKey);
+        var header = document.createElement('div');
+        header.className = 'card';
+        header.innerHTML = `
+          <div class="card-header" id="heading_${id}">
+            <h5 class="mb-0 d-flex align-items-center justify-content-between">
+              <button class="btn btn-link ${isActive ? '' : 'collapsed'}" data-toggle="collapse" data-target="#${id}" aria-expanded="${isActive}" aria-controls="${id}">
+                ${badgeFor(k)}
+              </button>
+              <small class="text-muted">${isActive ? 'Recommended now' : 'Reference'}</small>
+            </h5>
+          </div>
+          <div id="${id}" class="collapse ${isActive ? 'show' : ''}" aria-labelledby="heading_${id}" data-parent="#accordion">
+            <div class="card-body">
+              <ul class="mb-0">${(PLAYBOOKS[k] || []).map(p => `<li>${p}</li>`).join('')}</ul>
+            </div>
+          </div>
+        `;
+        container.appendChild(header);
+      });
+    }
+
+    function renderImmediateActions(type) {
+      var list = document.getElementById('immediateActions');
+      list.innerHTML = '';
+      var steps = [];
+      if (type === 'normal') {
+        steps = [
+          'Continue monitoring; no action required beyond routine hygiene.',
+          'Verify no false positives are impacting availability.',
+          'Archive this event with tags for future model calibration.'
+        ];
+      } else {
+        steps = [
+          'Isolate affected host/segment (quarantine) and enable verbose logging.',
+          'Capture artifacts (pcaps, logs, hashes) for forensic analysis.',
+          'Apply the top 2–3 items from the ' + titleize(type) + ' playbook below.',
+          'Open an incident ticket and page on-call security if SLA requires.'
+        ];
+      }
+      steps.forEach(function (s) {
+        var li = document.createElement('li');
+        li.textContent = s;
+        list.appendChild(li);
+      });
+    }
+
+    function renderSummary() {
+      var list = document.getElementById('summaryList');
+      list.innerHTML = '';
+      var items = [
+        'SVM top: ' + titleize(svmTop.key) + ' (' + svmTop.val + '%)',
+        'RF top: ' + titleize(rfTop.key) + ' (' + rfTop.val + '%)'
+      ];
+      if (overallAttack) {
+        items.unshift('Consensus (union): ' + titleize(consensusType));
+      } else {
+        items.unshift('Consensus: Normal');
+      }
+      items.forEach(function (t) {
+        var li = document.createElement('li');
+        li.textContent = t;
+        list.appendChild(li);
+      });
+
+      var badges = document.getElementById('consensusBadges');
+      badges.innerHTML = badgeFor(svmTop.key) + ' ' + badgeFor(rfTop.key);
+    }
+
+    // Initial render
+    renderPlaybooks(consensusType);
+    renderImmediateActions(consensusType);
+    renderSummary();
+  </script>
+</body>
+</html>
