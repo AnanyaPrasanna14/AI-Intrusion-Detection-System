@@ -68,25 +68,25 @@ Installation and Execution
    
 git clone https://github.com/AnanyaPrasanna14/AI-Intrusion-Detection-System.git
 
-3. Open Anaconda Prompt
+2. Open Anaconda Prompt
    
 Navigate to the project directory:
 
 cd AI-Intrusion-Detection-System
 
-5. Activate the Conda Environment
+3. Activate the Conda Environment
    
 conda activate int
 
-7. Install Required Dependencies
+4. Install Required Dependencies
    
 pip install -r requirements.txt
 
-9. Run the Application
+5. Run the Application
     
 python app.py
 
-11. Access the Application
+6. Access the Application
     
 Open the local URL displayed in Anaconda Prompt in your web browser.
 
